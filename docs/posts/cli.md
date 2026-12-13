@@ -69,7 +69,7 @@ Flags:
   -h, --help                                                    help for sish
   -i, --http-address string                                     The address to listen for HTTP connections (default "localhost:80")
       --http-bind-request-timeout duration                      Timeout for HTTP bind authorization requests (default 5s)
-      --http-bind-request-url string                            Authorize exclusive HTTP(S) subdomains by POSTing the SSH user and hostname label to this URL. Only HTTP 200 permits a bind
+      --http-bind-request-url string                            Webhook URL for exclusive HTTP(S) subdomain binds
       --http-idle-timeout duration                              Duration to keep an idle HTTP keep-alive connection from a visitor open. 0 keeps it open forever (default 2m0s)
       --http-load-balancer                                      Enable the HTTP load balancer (multiple clients can bind the same domain)
       --http-port-override int                                  The port to use for http command output. This does not affect ports used for connecting, it's for cosmetic use only
@@ -149,27 +149,7 @@ Flags:
   -w, --whitelisted-ips string                                  A comma separated list of whitelisted ips. Applies to HTTP, TCP, and SSH connections
 ```
 
-## HTTP bind authorization
-
-To require approval before registering each HTTP or HTTPS subdomain, configure
-a trusted endpoint and turn off random subdomain assignment:
-
-```yaml
-domain: example.com
-bind-random-subdomains: false
-http-bind-request-url: "https://auth.example.org/bind?region=us"
-http-bind-request-timeout: 5s
-```
-
-For `app.example.com`, sish sends the authenticated SSH username and the
-resolved label in a JSON POST, for example `{"user":"alice","hostname":"app"}`.
-The configured query string is preserved. Basic Auth credentials and paths
-stay local. Only a direct HTTP 200 approves the bind. Redirects, timeouts,
-and other failures reject it. The endpoint is contacted once per bind, never
-per visitor request.
-
-With this hook, only single labels under the configured domain are eligible.
-Each approved hostname is exclusive across paths and credentials, even with
-HTTP load balancing enabled. Unavailable names fail without a random fallback.
-The hook does not govern raw TCP or SNI proxy listeners. Keep SNI proxying
-disabled when reserving the HTTPS namespace through this hook.
+With `http-bind-request-url` set, disable `bind-random-subdomains`.
+For `app.example.com` under `example.com`, sish POSTs `{"user":"alice","hostname":"app"}`.
+Only HTTP 200 allows the bind. The entire label is exclusive across paths and
+credentials. TCP and SNI proxy listeners bypass this hook.

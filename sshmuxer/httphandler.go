@@ -73,10 +73,8 @@ func registerHTTPBackend(state *utils.State, pH *utils.HTTPHolder, created bool,
 func handleHTTPListener(check *channelForwardMsg, _ string, requestMessages string, listenerHolder *utils.ListenerHolder, state *utils.State, sshConn *utils.SSHConnection, scheme string) (*utils.HTTPHolder, *url.URL, string, error) {
 	hostUrl, pH := utils.GetOpenHost(check.Addr, state, sshConn)
 
-	// With authorization, GetOpenHost already enforces exact allocation after
-	// stripping Basic Auth credentials and the path from the request.
-	checkPrefix := viper.GetBool("force-requested-subdomains") && viper.GetString("http-bind-request-url") == ""
-	if hostUrl == nil || (checkPrefix && !strings.HasPrefix(hostUrl.Host, check.Addr)) {
+	checkRawPrefix := viper.GetBool("force-requested-subdomains") && viper.GetString("http-bind-request-url") == ""
+	if hostUrl == nil || (checkRawPrefix && !strings.HasPrefix(hostUrl.Host, check.Addr)) {
 		return nil, nil, "", fmt.Errorf("error assigning requested subdomain to tunnel")
 	}
 

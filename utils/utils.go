@@ -699,8 +699,6 @@ func GetSSHConfig() *ssh.ServerConfig {
 	return sshConfig
 }
 
-// authorizeHTTPBind asks the configured service about the resolved subdomain.
-// Neither the endpoint (which may contain a token) nor HTTP errors are logged.
 func authorizeHTTPBind(endpoint, user, host string) bool {
 	label, ok := strings.CutSuffix(host, "."+strings.ToLower(viper.GetString("domain")))
 	if !ok || label == "" || strings.ContainsAny(label, ".*") {
@@ -1177,12 +1175,10 @@ func httpBindingConflict(state *State, host, path, username, password string, ss
 	var holder *HTTPHolder
 	taken := false
 
-	exclusive := viper.GetString("http-bind-request-url") != ""
+	exclusiveHost := viper.GetString("http-bind-request-url") != ""
 
 	state.HTTPListeners.Range(func(key string, locationListener *HTTPHolder) bool {
-		// A subdomain grant covers the entire host, including other paths
-		// and credentials. This check also runs under BindLock at registration.
-		if exclusive && host == locationListener.HTTPUrl.Host {
+		if exclusiveHost && host == locationListener.HTTPUrl.Host {
 			taken = true
 			return false
 		}
