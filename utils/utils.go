@@ -707,7 +707,13 @@ func authorizeHTTPBind(endpoint, user, host string) bool {
 	}
 	defer release()
 
-	body, err := json.Marshal(map[string]string{"user": user, "hostname": host})
+	payload := map[string]string{"user": user, "hostname": host}
+	domain := strings.ToLower(viper.GetString("domain"))
+	if subdomain, ok := strings.CutSuffix(host, "."+domain); ok && subdomain != "" {
+		payload["subdomain"] = subdomain
+	}
+
+	body, err := json.Marshal(payload)
 	if err != nil {
 		return false
 	}

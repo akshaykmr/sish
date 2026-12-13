@@ -149,5 +149,7 @@ Flags:
 ```
 
 When `authorization-hostname-request-url` is set, sish POSTs the SSH username and resolved
-hostname as JSON, e.g. `{"user":"alice","hostname":"app.example.com"}`.
+hostname as JSON. Hosts beneath the configured domain also include `subdomain`.
+For example, with `--domain example.com` the payload is
+`{"user":"alice","hostname":"api.dev.example.com","subdomain":"api.dev"}`.
 Only a direct HTTP 200 within five seconds authorizes the bind.

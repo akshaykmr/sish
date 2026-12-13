@@ -21,10 +21,10 @@ func TestHTTPBindRequest(t *testing.T) {
 			t.Error("expected a JSON POST preserving the endpoint query")
 		}
 		var body map[string]string
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body) != 2 || body["user"] != "alice" {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body) != 3 || body["user"] != "alice" {
 			t.Errorf("unexpected bind payload: %v (%v)", body, err)
 		}
-		if body["hostname"] != "app.example.com" {
+		if body["hostname"] != "app.example.com" || body["subdomain"] != "app" {
 			w.WriteHeader(http.StatusForbidden)
 		}
 	}))
@@ -49,6 +49,35 @@ func TestHTTPBindRequest(t *testing.T) {
 	bound := storeHTTPHolder(t, state, "http://user:pass@app.example.com/api")
 	if _, holder := GetOpenHost("user:pass@app/api", state, conn); holder != bound {
 		t.Error("authorized binding did not join the existing load balancer")
+	}
+}
+
+func TestHTTPBindRequestSubdomain(t *testing.T) {
+	setViper(t, map[string]any{"domain": "US.Example.com"})
+	for _, tc := range []struct{ host, want string }{
+		{"api.dev.us.example.com", "api.dev"},
+		{"us.example.com", ""},
+		{"app.customer.org", ""},
+		{"bonus.example.com", ""},
+	} {
+		t.Run(tc.host, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var body map[string]string
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					t.Error(err)
+					return
+				}
+				subdomain, present := body["subdomain"]
+				if body["hostname"] != tc.host || subdomain != tc.want || present != (tc.want != "") {
+					t.Errorf("unexpected bind payload: %v", body)
+				}
+			}))
+			defer server.Close()
+
+			if !authorizeHTTPBind(server.URL, "alice", tc.host) {
+				t.Error("webhook approval was ignored")
+			}
+		})
 	}
 }
 
