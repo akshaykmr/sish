@@ -699,6 +699,37 @@ func GetSSHConfig() *ssh.ServerConfig {
 	return sshConfig
 }
 
+// authorizeHTTPBind asks the configured service about the resolved subdomain.
+// Neither the endpoint (which may contain a token) nor HTTP errors are logged.
+func authorizeHTTPBind(endpoint, user, host string) bool {
+	label, ok := strings.CutSuffix(host, "."+strings.ToLower(viper.GetString("domain")))
+	if !ok || label == "" || strings.ContainsAny(label, ".*") {
+		return false
+	}
+
+	timeout := viper.GetDuration("http-bind-request-timeout")
+	if timeout <= 0 {
+		return false
+	}
+	release, err := acquireAuthRequest(timeout)
+	if err != nil {
+		return false
+	}
+	defer release()
+
+	body, err := json.Marshal(map[string]string{"user": user, "hostname": label})
+	if err != nil {
+		return false
+	}
+	client := &http.Client{Timeout: timeout, CheckRedirect: noRedirects}
+	res, err := client.Post(endpoint, "application/json", bytes.NewReader(body))
+	if err != nil {
+		return false
+	}
+	defer closeBody(res.Body)
+	return res.StatusCode == http.StatusOK
+}
+
 // checkAuthenticationKeyRequest makes an HTTP POST request to the specified url with
 // the provided ssh public key in OpenSSH 'authorized keys' format to validate
 // whether it should be accepted.
@@ -1146,7 +1177,15 @@ func httpBindingConflict(state *State, host, path, username, password string, ss
 	var holder *HTTPHolder
 	taken := false
 
+	exclusive := viper.GetString("http-bind-request-url") != ""
+
 	state.HTTPListeners.Range(func(key string, locationListener *HTTPHolder) bool {
+		// A subdomain grant covers the entire host, including other paths
+		// and credentials. This check also runs under BindLock at registration.
+		if exclusive && host == locationListener.HTTPUrl.Host {
+			taken = true
+			return false
+		}
 		if host != locationListener.HTTPUrl.Host || !strings.HasPrefix(path, locationListener.HTTPUrl.Path) {
 			return true
 		}
@@ -1368,6 +1407,7 @@ func GetOpenHost(addr string, state *State, sshConn *SSHConnection) (*url.URL, *
 		var pH *HTTPHolder
 
 		first := true
+		endpoint := viper.GetString("http-bind-request-url")
 		hostExtension := ""
 
 		if viper.GetBool("append-user-to-subdomain") {
@@ -1453,7 +1493,7 @@ func GetOpenHost(addr string, state *State, sshConn *SSHConnection) (*url.URL, *
 		reportUnavailable := func(unavailable bool) {
 			if first && unavailable {
 				extra := " Assigning a random subdomain."
-				if viper.GetBool("force-requested-subdomains") {
+				if endpoint != "" || viper.GetBool("force-requested-subdomains") {
 					extra = ""
 					bindErr = fmt.Errorf("unable to bind requested subdomain")
 				}
@@ -1509,6 +1549,11 @@ func GetOpenHost(addr string, state *State, sshConn *SSHConnection) (*url.URL, *
 		}
 
 		if bindErr != nil {
+			return nil, nil
+		}
+
+		if endpoint != "" && !authorizeHTTPBind(endpoint, sshConn.User(), host) {
+			sshConn.SendLog(slog.LevelWarn, "HTTP bind authorization denied.\r\n", "HTTP bind authorization denied")
 			return nil, nil
 		}
 

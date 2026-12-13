@@ -50,6 +50,8 @@ func init() {
 
 	rootCmd.PersistentFlags().StringP("ssh-address", "a", "localhost:2222", "The address to listen for SSH connections")
 	rootCmd.PersistentFlags().StringP("http-address", "i", "localhost:80", "The address to listen for HTTP connections")
+	rootCmd.PersistentFlags().StringP("http-bind-request-url", "", "", "Authorize exclusive HTTP(S) subdomains by POSTing the SSH user and hostname label to this URL. Only HTTP 200 permits a bind")
+	rootCmd.PersistentFlags().DurationP("http-bind-request-timeout", "", 5*time.Second, "Timeout for HTTP bind authorization requests")
 	rootCmd.PersistentFlags().StringP("https-address", "t", "localhost:443", "The address to listen for HTTPS connections")
 	rootCmd.PersistentFlags().StringP("tcp-address", "", "", "The address to listen for TCP connections")
 	rootCmd.PersistentFlags().StringP("redirect-root-location", "r", "https://github.com/antoniomika/sish", "The location to redirect requests to the root domain\nto instead of responding with a 404")

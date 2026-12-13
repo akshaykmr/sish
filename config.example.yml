@@ -42,6 +42,8 @@ force-requested-subdomains: false
 force-tcp-address: false
 geodb: false
 http-address: localhost:80
+http-bind-request-timeout: 5s
+http-bind-request-url: ""
 http-idle-timeout: 2m
 http-load-balancer: false
 http-port-override: 0
