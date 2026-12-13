@@ -36,7 +36,6 @@ Flags:
                                                                 the provided password, username, and ip address. E.g.:
                                                                 {"password": string, "user": string, "remote_addr": string}
                                                                 A response with status code 200 indicates approval of the password
-      --authorization-hostname-request-timeout duration         Timeout for hostname authorization requests (default 5s)
       --authorization-hostname-request-url string               URL to authorize hostname bindings
       --banned-aliases string                                   A comma separated list of banned aliases that users are unable to bind
   -o, --banned-countries string                                 A comma separated list of banned countries. Applies to HTTP, TCP, and SSH connections
@@ -151,4 +150,4 @@ Flags:
 
 When `authorization-hostname-request-url` is set, sish POSTs the SSH username and resolved
 hostname as JSON, e.g. `{"user":"alice","hostname":"app.example.com"}`.
-Only a direct HTTP 200 authorizes the bind.
+Only a direct HTTP 200 within five seconds authorizes the bind.

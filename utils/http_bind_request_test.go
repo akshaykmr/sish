@@ -30,10 +30,9 @@ func TestHTTPBindRequest(t *testing.T) {
 	}))
 	defer server.Close()
 	setViper(t, map[string]any{
-		"authorization-hostname-request-url":     server.URL + "?key=test",
-		"authorization-hostname-request-timeout": time.Second,
-		"force-requested-subdomains":             true,
-		"http-load-balancer":                     true,
+		"authorization-hostname-request-url": server.URL + "?key=test",
+		"force-requested-subdomains":         true,
+		"http-load-balancer":                 true,
 	})
 
 	conn := newTestSSHConnection()
@@ -54,7 +53,6 @@ func TestHTTPBindRequest(t *testing.T) {
 }
 
 func TestHTTPBindRequestFailsClosed(t *testing.T) {
-	setViper(t, map[string]any{"authorization-hostname-request-timeout": time.Second})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/redirect":
@@ -62,19 +60,17 @@ func TestHTTPBindRequestFailsClosed(t *testing.T) {
 		case "/error":
 			w.WriteHeader(http.StatusInternalServerError)
 		case "/timeout":
-			time.Sleep(100 * time.Millisecond)
+			select {
+			case <-r.Context().Done():
+			case <-time.After(6 * time.Second):
+			}
 		}
 	}))
 	defer server.Close()
 
-	for _, path := range []string{"/redirect", "/error"} {
+	for _, path := range []string{"/redirect", "/error", "/timeout"} {
 		if authorizeHTTPBind(server.URL+path, "alice", "app.example.com") {
 			t.Errorf("accepted a bind after %s", path)
 		}
-	}
-
-	setViper(t, map[string]any{"authorization-hostname-request-timeout": 20 * time.Millisecond})
-	if authorizeHTTPBind(server.URL+"/timeout", "alice", "app.example.com") {
-		t.Error("accepted a bind after timeout")
 	}
 }

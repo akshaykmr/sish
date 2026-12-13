@@ -700,10 +700,7 @@ func GetSSHConfig() *ssh.ServerConfig {
 }
 
 func authorizeHTTPBind(endpoint, user, host string) bool {
-	timeout := viper.GetDuration("authorization-hostname-request-timeout")
-	if timeout <= 0 {
-		return false
-	}
+	const timeout = 5 * time.Second
 	release, err := acquireAuthRequest(timeout)
 	if err != nil {
 		return false
