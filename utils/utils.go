@@ -700,11 +700,6 @@ func GetSSHConfig() *ssh.ServerConfig {
 }
 
 func authorizeHTTPBind(endpoint, user, host string) bool {
-	label, ok := strings.CutSuffix(host, "."+strings.ToLower(viper.GetString("domain")))
-	if !ok || label == "" || strings.ContainsAny(label, ".*") {
-		return false
-	}
-
 	timeout := viper.GetDuration("http-bind-request-timeout")
 	if timeout <= 0 {
 		return false
@@ -715,7 +710,7 @@ func authorizeHTTPBind(endpoint, user, host string) bool {
 	}
 	defer release()
 
-	body, err := json.Marshal(map[string]string{"user": user, "hostname": label})
+	body, err := json.Marshal(map[string]string{"user": user, "hostname": host})
 	if err != nil {
 		return false
 	}
@@ -1175,13 +1170,7 @@ func httpBindingConflict(state *State, host, path, username, password string, ss
 	var holder *HTTPHolder
 	taken := false
 
-	exclusiveHost := viper.GetString("http-bind-request-url") != ""
-
 	state.HTTPListeners.Range(func(key string, locationListener *HTTPHolder) bool {
-		if exclusiveHost && host == locationListener.HTTPUrl.Host {
-			taken = true
-			return false
-		}
 		if host != locationListener.HTTPUrl.Host || !strings.HasPrefix(path, locationListener.HTTPUrl.Path) {
 			return true
 		}
@@ -1403,7 +1392,6 @@ func GetOpenHost(addr string, state *State, sshConn *SSHConnection) (*url.URL, *
 		var pH *HTTPHolder
 
 		first := true
-		endpoint := viper.GetString("http-bind-request-url")
 		hostExtension := ""
 
 		if viper.GetBool("append-user-to-subdomain") {
@@ -1489,7 +1477,7 @@ func GetOpenHost(addr string, state *State, sshConn *SSHConnection) (*url.URL, *
 		reportUnavailable := func(unavailable bool) {
 			if first && unavailable {
 				extra := " Assigning a random subdomain."
-				if endpoint != "" || viper.GetBool("force-requested-subdomains") {
+				if viper.GetBool("force-requested-subdomains") {
 					extra = ""
 					bindErr = fmt.Errorf("unable to bind requested subdomain")
 				}
@@ -1548,7 +1536,7 @@ func GetOpenHost(addr string, state *State, sshConn *SSHConnection) (*url.URL, *
 			return nil, nil
 		}
 
-		if endpoint != "" && !authorizeHTTPBind(endpoint, sshConn.User(), host) {
+		if endpoint := viper.GetString("http-bind-request-url"); endpoint != "" && !authorizeHTTPBind(endpoint, sshConn.User(), host) {
 			sshConn.SendLog(slog.LevelWarn, "HTTP bind authorization denied.\r\n", "HTTP bind authorization denied")
 			return nil, nil
 		}

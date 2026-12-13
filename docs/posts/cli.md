@@ -69,7 +69,7 @@ Flags:
   -h, --help                                                    help for sish
   -i, --http-address string                                     The address to listen for HTTP connections (default "localhost:80")
       --http-bind-request-timeout duration                      Timeout for HTTP bind authorization requests (default 5s)
-      --http-bind-request-url string                            Webhook URL for exclusive HTTP(S) subdomain binds
+      --http-bind-request-url string                            Webhook URL for HTTP(S) hostname authorization
       --http-idle-timeout duration                              Duration to keep an idle HTTP keep-alive connection from a visitor open. 0 keeps it open forever (default 2m0s)
       --http-load-balancer                                      Enable the HTTP load balancer (multiple clients can bind the same domain)
       --http-port-override int                                  The port to use for http command output. This does not affect ports used for connecting, it's for cosmetic use only
@@ -149,7 +149,6 @@ Flags:
   -w, --whitelisted-ips string                                  A comma separated list of whitelisted ips. Applies to HTTP, TCP, and SSH connections
 ```
 
-With `http-bind-request-url` set, disable `bind-random-subdomains`.
-For `app.example.com` under `example.com`, sish POSTs `{"user":"alice","hostname":"app"}`.
-Only HTTP 200 allows the bind. The entire label is exclusive across paths and
-credentials. TCP and SNI proxy listeners bypass this hook.
+When `http-bind-request-url` is set, sish POSTs the SSH username and resolved
+hostname as JSON, e.g. `{"user":"alice","hostname":"app.example.com"}`.
+Only a direct HTTP 200 authorizes the bind.
