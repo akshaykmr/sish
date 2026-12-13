@@ -11,6 +11,7 @@ authentication-keys-directory-watch-interval: 200ms
 authentication-password: ""
 authentication-password-request-url: ""
 authentication-password-request-timeout: 5s
+authorization-hostname-request-url: ""
 banned-aliases: ""
 banned-countries: ""
 banned-ips: ""

@@ -699,6 +699,27 @@ func GetSSHConfig() *ssh.ServerConfig {
 	return sshConfig
 }
 
+func authorizeHTTPBind(endpoint, user, host string) bool {
+	const timeout = 5 * time.Second
+	release, err := acquireAuthRequest(timeout)
+	if err != nil {
+		return false
+	}
+	defer release()
+
+	body, err := json.Marshal(map[string]string{"user": user, "hostname": host})
+	if err != nil {
+		return false
+	}
+	client := &http.Client{Timeout: timeout, CheckRedirect: noRedirects}
+	res, err := client.Post(endpoint, "application/json", bytes.NewReader(body))
+	if err != nil {
+		return false
+	}
+	defer closeBody(res.Body)
+	return res.StatusCode == http.StatusOK
+}
+
 // checkAuthenticationKeyRequest makes an HTTP POST request to the specified url with
 // the provided ssh public key in OpenSSH 'authorized keys' format to validate
 // whether it should be accepted.
@@ -1509,6 +1530,11 @@ func GetOpenHost(addr string, state *State, sshConn *SSHConnection) (*url.URL, *
 		}
 
 		if bindErr != nil {
+			return nil, nil
+		}
+
+		if endpoint := viper.GetString("authorization-hostname-request-url"); endpoint != "" && !authorizeHTTPBind(endpoint, sshConn.User(), host) {
+			sshConn.SendLog(slog.LevelWarn, "HTTP bind authorization denied.\r\n", "HTTP bind authorization denied")
 			return nil, nil
 		}
 
