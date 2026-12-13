@@ -21,10 +21,13 @@ func TestHTTPBindRequest(t *testing.T) {
 			t.Error("expected a JSON POST preserving the endpoint query")
 		}
 		var body map[string]string
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body) != 2 || body["user"] != "alice" {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body["user"] != "alice" {
 			t.Errorf("unexpected bind payload: %v (%v)", body, err)
 		}
-		if body["hostname"] != "app.example.com" {
+		if _, present := body["subdomain"]; body["hostname"] == "notexample.com" && present {
+			t.Error("unexpected subdomain for an unrelated host")
+		}
+		if body["hostname"] != "app.example.com" || body["subdomain"] != "app" || len(body) != 3 {
 			w.WriteHeader(http.StatusForbidden)
 		}
 	}))
@@ -32,6 +35,7 @@ func TestHTTPBindRequest(t *testing.T) {
 	setViper(t, map[string]any{
 		"authorization-hostname-request-url": server.URL + "?key=test",
 		"force-requested-subdomains":         true,
+		"bind-any-host":                      true,
 		"http-load-balancer":                 true,
 	})
 
@@ -42,7 +46,7 @@ func TestHTTPBindRequest(t *testing.T) {
 	if u == nil || u.Host != "app.example.com" || u.Path != "/api" || u.User.String() != "user:pass" {
 		t.Fatalf("unexpected authorized binding: %v", u)
 	}
-	if denied, _ := GetOpenHost("other", state, conn); denied != nil {
+	if denied, _ := GetOpenHost("notexample.com", state, conn); denied != nil {
 		t.Error("accepted a denied hostname on the same connection")
 	}
 
