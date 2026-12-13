@@ -36,6 +36,8 @@ Flags:
                                                                 the provided password, username, and ip address. E.g.:
                                                                 {"password": string, "user": string, "remote_addr": string}
                                                                 A response with status code 200 indicates approval of the password
+      --authorization-hostname-request-timeout duration         Timeout for hostname authorization requests (default 5s)
+      --authorization-hostname-request-url string               URL to authorize hostname bindings
       --banned-aliases string                                   A comma separated list of banned aliases that users are unable to bind
   -o, --banned-countries string                                 A comma separated list of banned countries. Applies to HTTP, TCP, and SSH connections
   -x, --banned-ips string                                       A comma separated list of banned ips that are unable to access the service. Applies to HTTP, TCP, and SSH connections
@@ -68,8 +70,6 @@ Flags:
       --geodb                                                   Use a geodb to verify country IP address association for IP filtering
   -h, --help                                                    help for sish
   -i, --http-address string                                     The address to listen for HTTP connections (default "localhost:80")
-      --http-bind-request-timeout duration                      Timeout for HTTP bind authorization requests (default 5s)
-      --http-bind-request-url string                            Webhook URL for HTTP(S) hostname authorization
       --http-idle-timeout duration                              Duration to keep an idle HTTP keep-alive connection from a visitor open. 0 keeps it open forever (default 2m0s)
       --http-load-balancer                                      Enable the HTTP load balancer (multiple clients can bind the same domain)
       --http-port-override int                                  The port to use for http command output. This does not affect ports used for connecting, it's for cosmetic use only
@@ -149,6 +149,6 @@ Flags:
   -w, --whitelisted-ips string                                  A comma separated list of whitelisted ips. Applies to HTTP, TCP, and SSH connections
 ```
 
-When `http-bind-request-url` is set, sish POSTs the SSH username and resolved
+When `authorization-hostname-request-url` is set, sish POSTs the SSH username and resolved
 hostname as JSON, e.g. `{"user":"alice","hostname":"app.example.com"}`.
 Only a direct HTTP 200 authorizes the bind.

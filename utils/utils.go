@@ -700,7 +700,7 @@ func GetSSHConfig() *ssh.ServerConfig {
 }
 
 func authorizeHTTPBind(endpoint, user, host string) bool {
-	timeout := viper.GetDuration("http-bind-request-timeout")
+	timeout := viper.GetDuration("authorization-hostname-request-timeout")
 	if timeout <= 0 {
 		return false
 	}
@@ -1536,7 +1536,7 @@ func GetOpenHost(addr string, state *State, sshConn *SSHConnection) (*url.URL, *
 			return nil, nil
 		}
 
-		if endpoint := viper.GetString("http-bind-request-url"); endpoint != "" && !authorizeHTTPBind(endpoint, sshConn.User(), host) {
+		if endpoint := viper.GetString("authorization-hostname-request-url"); endpoint != "" && !authorizeHTTPBind(endpoint, sshConn.User(), host) {
 			sshConn.SendLog(slog.LevelWarn, "HTTP bind authorization denied.\r\n", "HTTP bind authorization denied")
 			return nil, nil
 		}

@@ -50,8 +50,6 @@ func init() {
 
 	rootCmd.PersistentFlags().StringP("ssh-address", "a", "localhost:2222", "The address to listen for SSH connections")
 	rootCmd.PersistentFlags().StringP("http-address", "i", "localhost:80", "The address to listen for HTTP connections")
-	rootCmd.PersistentFlags().StringP("http-bind-request-url", "", "", "Webhook URL for HTTP(S) hostname authorization")
-	rootCmd.PersistentFlags().DurationP("http-bind-request-timeout", "", 5*time.Second, "Timeout for HTTP bind authorization requests")
 	rootCmd.PersistentFlags().StringP("https-address", "t", "localhost:443", "The address to listen for HTTPS connections")
 	rootCmd.PersistentFlags().StringP("tcp-address", "", "", "The address to listen for TCP connections")
 	rootCmd.PersistentFlags().StringP("redirect-root-location", "r", "https://github.com/antoniomika/sish", "The location to redirect requests to the root domain\nto instead of responding with a 404")
@@ -163,6 +161,8 @@ func init() {
 	rootCmd.PersistentFlags().DurationP("authentication-key-request-timeout", "", 5*time.Second, "Duration to wait for a response from the authentication key request")
 	rootCmd.PersistentFlags().StringP("authentication-password-request-url", "", "", "A url to validate passwords for password-based authentication.\nsish will make an HTTP POST request to this URL with a JSON body containing\nthe provided password, username, and ip address. E.g.:\n{\"password\": string, \"user\": string, \"remote_addr\": string}\nA response with status code 200 indicates approval of the password")
 	rootCmd.PersistentFlags().DurationP("authentication-password-request-timeout", "", 5*time.Second, "Duration to wait for a response from the authentication password request")
+	rootCmd.PersistentFlags().StringP("authorization-hostname-request-url", "", "", "URL to authorize hostname bindings")
+	rootCmd.PersistentFlags().DurationP("authorization-hostname-request-timeout", "", 5*time.Second, "Timeout for hostname authorization requests")
 }
 
 // initConfig initializes the configuration and loads needed
